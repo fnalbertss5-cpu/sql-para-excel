@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SQL para Excel | Gerador e Pré-visualizador Multiabas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#titulo-principal" class="skip-link visually-hidden">Pular para o conteúdo principal</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="16" y2="17"></line>
+          </svg>
+        </div>
+        <div>
+          <p class="eyebrow">Automação Python • SQLAlchemy • Pandas • OpenPyXL</p>
+          <h1 id="titulo-principal" tabindex="-1">SQL para Excel</h1>
+        </div>
+      </div>
+
+      <div class="db-bar">
+        <div class="db-pill" id="db-info">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="db-texto">Conectando ao banco local…</span>
+        </div>
+        <button type="button" id="btn-restaurar-banco" class="btn btn-ghost btn-sm">
+          Restaurar banco de teste
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo-principal" class="container main-grid">
+    <!-- Região centralizada de anúncios acessíveis -->
+    <div id="anuncio-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Coluna Esquerda: Entrada / Formulário -->
+    <section class="panel-card" aria-labelledby="titulo-formulario">
+      <div class="section-header">
+        <span class="step-badge">Etapa 1</span>
+        <h2 id="titulo-formulario">Entrada de Consultas SQL</h2>
+        <p class="section-desc">
+          Envie seus próprios arquivos <code>.sql</code> ou marque as consultas salvas em <code>queries/</code>. Cada consulta gera uma aba dedicada no arquivo Excel.
+        </p>
+      </div>
+
+      <form id="form-gerador" action="/api/gerar-excel" method="POST" enctype="multipart/form-data" aria-labelledby="titulo-formulario" novalidate>
+        <div id="alerta-formulario" class="alert alert-error" role="alert" hidden></div>
+
+        <!-- Upload de múltiplos arquivos .sql -->
+        <div class="form-group">
+          <label for="input-arquivos" class="field-label">Upload de arquivos <code>.sql</code></label>
+          <span id="ajuda-arquivos" class="field-hint">
+            Arraste e solte um ou mais scripts <code>.sql</code> ou clique para selecionar no computador.
+          </span>
+
+          <div id="dropzone" class="dropzone">
+            <input
+              type="file"
+              id="input-arquivos"
+              name="arquivos"
+              accept=".sql"
+              multiple
+              aria-describedby="ajuda-arquivos"
+              class="file-input-overlay"
+            >
+            <div class="dropzone-content" aria-hidden="true">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span class="dropzone-title">Clique para escolher ou solte arquivos .sql aqui</span>
+              <span class="dropzone-sub">Suporta seleção em lote (1 arquivo = 1 aba até 31 caracteres)</span>
+            </div>
+          </div>
+
+          <div id="bloco-fila-uploads" class="upload-queue" hidden>
+            <div class="upload-queue-header">
+              <h3 class="sub-heading">Arquivos adicionados (<span id="contador-uploads">0</span>)</h3>
+              <button type="button" id="btn-limpar-uploads" class="btn-link">Limpar arquivos enviados</button>
+            </div>
+            <ul id="lista-uploads" class="upload-list" role="list"></ul>
+          </div>
+        </div>
+
+        <!-- Seleção rápida da pasta queries/ -->
+        <fieldset class="fieldset-queries" id="fieldset-queries">
+          <legend class="field-label">Consultas disponíveis em <code>queries/</code></legend>
+          <div class="queries-toolbar">
+            <span class="field-hint">Prontas para execução imediata no banco <code>dados_teste.db</code>.</span>
+            <div class="queries-actions">
+              <button type="button" id="btn-marcar-todas" class="btn-link">Marcar todas</button>
+              <span aria-hidden="true">•</span>
+              <button type="button" id="btn-desmarcar-todas" class="btn-link">Desmarcar</button>
+            </div>
+          </div>
+          <div id="container-queries-locais" class="query-choices">
+            <p class="muted-note">Carregando consultas da pasta <code>queries/</code>…</p>
+          </div>
+        </fieldset>
+
+        <!-- Nome da planilha de saída -->
+        <div class="form-group">
+          <label for="nome-saida" class="field-label">
+            Nome da planilha de saída <span aria-hidden="true">*</span>
+          </label>
+          <span id="ajuda-nome-saida" class="field-hint">
+            Salva automaticamente na pasta <code>saida/</code> com extensão <code>.xlsx</code>.
+          </span>
+          <input
+            type="text"
+            id="nome-saida"
+            name="nome_saida"
+            value="vendas.xlsx"
+            required
+            maxlength="65"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="done"
+            aria-describedby="ajuda-nome-saida erro-nome-saida"
+            class="text-input"
+          >
+          <span id="erro-nome-saida" class="field-error" hidden></span>
+        </div>
+
+        <div class="submit-area">
+          <button type="submit" id="btn-executar" class="btn btn-primary btn-block">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span id="texto-btn-executar">Executar SQL e Gerar Excel</span>
+          </button>
+
+          <div id="barra-progresso-wrap" class="progress-wrap" hidden>
+            <label for="progresso-execucao" class="progress-label">Executando consultas e montando abas no Excel…</label>
+            <progress id="progresso-execucao"></progress>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Coluna Direita: Resumo + Pré-visualização das Abas -->
+    <section class="results-column" aria-labelledby="titulo-resultados">
+      <div class="panel-card">
+        <div class="results-header">
+          <div>
+            <span class="step-badge">Etapa 2</span>
+            <h2 id="titulo-resultados">Resumo por Aba e Pré-visualização</h2>
+          </div>
+
+          <a
+            id="link-download-xlsx"
+            href="/api/download/vendas.xlsx"
+            download
+            class="btn btn-success"
+            hidden
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span id="texto-download-xlsx">Baixar vendas.xlsx</span>
+          </a>
+        </div>
+
+        <!-- Estado inicial vazio -->
+        <div id="estado-vazio" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+            </svg>
+          </div>
+          <h3>Nenhuma planilha gerada nesta sessão</h3>
+          <p>
+            Selecione as consultas na coluna ao lado e clique em <strong>Executar SQL e Gerar Excel</strong> para visualizar o resumo de linhas de cada aba, inspecionar os dados na tela e baixar o arquivo <code>.xlsx</code>.
+          </p>
+        </div>
+
+        <!-- Conteúdo pós-execução -->
+        <div id="conteudo-resultados" hidden>
+          <!-- Métricas gerais -->
+          <div class="kpi-strip" id="metricas-gerais">
+            <div class="kpi-card">
+              <span class="kpi-label">Arquivo gerado</span>
+              <strong class="kpi-value kpi-mono" id="kpi-arquivo">—</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Abas criadas</span>
+              <strong class="kpi-value" id="kpi-abas">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Total de linhas</span>
+              <strong class="kpi-value" id="kpi-linhas">0</strong>
+            </div>
+            <div class="kpi-card" id="kpi-card-status">
+              <span class="kpi-label">Status do lote</span>
+              <strong class="kpi-value" id="kpi-status">—</strong>
+            </div>
+          </div>
+
+          <!-- Resumo de linhas e status por aba -->
+          <div class="summary-section">
+            <h3 class="sub-heading">Resumo de linhas por aba</h3>
+            <div id="grade-resumo-abas" class="sheet-summary-grid"></div>
+          </div>
+
+          <!-- Pré-visualização interativa das abas geradas -->
+          <div id="bloco-previa-abas" class="preview-section" hidden>
+            <div class="preview-heading-row">
+              <h3 class="sub-heading" id="rotulo-abas-planilha">Pré-visualização das tabelas geradas</h3>
+              <span class="field-hint">Navegue pelas abas com clique ou setas do teclado</span>
+            </div>
+
+            <div class="tabs-preview">
+              <div
+                id="lista-abas"
+                class="tablist scroller"
+                role="tablist"
+                focusgroup="tablist nomemory"
+                aria-labelledby="rotulo-abas-planilha"
+              ></div>
+              <div id="paineis-abas" class="tabpanels-stack"></div>
+            </div>
+          </div>
+
+          <!-- Contrato JSON retornado pela API -->
+          <details class="json-contract-details">
+            <summary>Inspecionar resposta JSON da API (Backend → Frontend)</summary>
+            <pre id="codigo-json-api" class="code-preview"></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>
+      Projeto <strong>SQL para Excel</strong> • Integração Frontend Web + API FastAPI + Motor Pandas/SQLAlchemy/OpenPyXL
+    </p>
+  </footer>
+
+  <script defer src="offline-engine.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>

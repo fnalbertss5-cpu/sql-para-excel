@@ -1,0 +1,16 @@
+# Bytecode e ambientes virtuais Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+
+# Arquivos temporários do Excel e do sistema operacional
+~$*.xlsx
+Thumbs.db
+.DS_Store
